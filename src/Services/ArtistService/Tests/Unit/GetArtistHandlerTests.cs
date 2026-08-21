@@ -108,6 +108,51 @@ public class GetArtistHandlerTests
     }
 
     [Fact]
+    public async Task Handle_HandlesDuplicateBandRelations_WhenSameBandAppearsTwiceInCrawl()
+    {
+        var dbName = Guid.NewGuid().ToString();
+        var imageClientMock = new Mock<IImageServiceClient>();
+        imageClientMock
+            .Setup(c => c.GetArtistImageUrlAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string?)null);
+
+        await using var provider = BuildProvider(dbName, imageClientMock.Object);
+        await using var scope = provider.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<ArtistContext>();
+
+        var crawlResult = new MusicBrainzCrawlResult(
+            new MusicBrainzArtistDetail { Id = "artist-6", Name = "John Lennon" },
+            new List<MusicBrainzRelation>
+            {
+                new()
+                {
+                    Type = "member of band",
+                    Begin = "1957",
+                    Artist = new MusicBrainzRelatedArtist { Id = "beatles-mbid", Name = "The Beatles" }
+                },
+                new()
+                {
+                    Type = "member of band",
+                    Begin = "1957",
+                    Artist = new MusicBrainzRelatedArtist { Id = "beatles-mbid", Name = "The Beatles" }
+                }
+            });
+
+        var musicBrainzMock = new Mock<IMusicBrainzClient>();
+        musicBrainzMock
+            .Setup(c => c.GetArtistAsync("John Lennon", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(crawlResult);
+
+        var handler = CreateHandler(context, musicBrainzMock.Object, provider.GetRequiredService<IServiceScopeFactory>());
+
+        var result = await handler.Handle(new GetArtistQuery("John Lennon"), CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.Single(result!.Bands);
+        Assert.Equal("The Beatles", result.Bands[0].Name);
+    }
+
+    [Fact]
     public async Task Handle_RemovesStaleMembership_WhenNotPresentInFreshCrawl()
     {
         var dbName = Guid.NewGuid().ToString();
