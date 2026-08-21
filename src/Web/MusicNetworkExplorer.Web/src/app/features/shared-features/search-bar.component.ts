@@ -1,36 +1,37 @@
 import { Component, EventEmitter, Output, input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatButtonModule } from '@angular/material/button';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 
 @Component({
   selector: 'app-search-bar',
   standalone: true,
-  imports: [FormsModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatProgressSpinnerModule],
+  imports: [FormsModule],
   template: `
-    <form class="flex flex-col gap-3" (ngSubmit)="onSubmit()">
-      <div class="flex items-center gap-3">
-        <mat-form-field appearance="outline" class="flex-1">
-          <mat-label>Artist name</mat-label>
-          <input 
-            matInput 
-            [(ngModel)]="query" 
-            name="query" 
-            placeholder="e.g. Freddie Mercury" 
-            [disabled]="isLoading()" 
-          />
-        </mat-form-field>
+    <form class="mx-auto w-full max-w-[520px]" (ngSubmit)="onSubmit()">
+      <div
+        class="flex items-center gap-1.5 rounded-2xl border border-line bg-surface-card py-1.5 pl-5 pr-1.5 shadow-card transition-all focus-within:border-accent focus-within:shadow-[0_0_0_4px_var(--accent-glow)]"
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 text-ink-muted">
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
 
-        <button 
-          mat-raised-button 
-          color="primary" 
-          type="submit" 
+        <input
+          type="text"
+          class="[appearance:none] flex-1 border-0 bg-transparent px-4 py-3.5 font-sans text-[1.05rem] text-ink-primary placeholder:text-ink-muted focus:outline-none disabled:opacity-50"
+          [(ngModel)]="query"
+          name="query"
+          placeholder="Search artist or band..."
+          autocomplete="off"
+          [disabled]="isLoading()"
+        />
+
+        <button
+          type="submit"
+          class="flex items-center justify-center rounded-xl bg-accent px-[22px] py-3 font-sans text-[0.95rem] font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
           [disabled]="isLoading() || !isValidQuery()"
         >
           @if (isLoading()) {
-            <mat-spinner diameter="20" class="inline-block align-middle" />
+            <span class="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
           } @else {
             Search
           }
@@ -38,7 +39,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
       </div>
 
       @if (query.trim().length > 0 && query.trim().length < MIN_LENGTH) {
-        <p class="text-sm text-gray-500">
+        <p class="mt-2 text-sm text-ink-muted">
           Enter at least {{ MIN_LENGTH }} characters ({{ query.trim().length }}/{{ MIN_LENGTH }})
         </p>
       }

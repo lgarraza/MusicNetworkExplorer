@@ -1,10 +1,16 @@
-<mat-toolbar color="primary" class="!flex !justify-between">
-  <a routerLink="/" class="flex items-center gap-2 text-white no-underline">
-    <mat-icon>hub</mat-icon>
-    <span class="text-lg font-semibold">{{ title }}</span>
+<header
+  class="sticky top-0 z-[100] flex h-16 items-center border-b border-line bg-[var(--header-bg)] px-8 backdrop-blur-xl"
+>
+  <a routerLink="/" class="flex items-center gap-3 font-display text-xl font-bold tracking-tight text-ink-primary no-underline">
+    <span
+      class="grid h-9 w-9 place-items-center rounded-[10px] bg-gradient-to-br from-accent to-cyan text-white"
+    >
+      <mat-icon class="!text-[20px]">hub</mat-icon>
+    </span>
+    {{ title }}
   </a>
-</mat-toolbar>
+</header>
 
-<main class="min-h-[calc(100vh-64px)] bg-gray-50">
+<main class="relative z-[1] min-h-[calc(100vh-64px)]">
   <router-outlet />
 </main>

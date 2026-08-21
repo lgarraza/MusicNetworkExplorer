@@ -1,28 +1,29 @@
 import { Component, EventEmitter, Output, input } from '@angular/core';
-import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
-import { MatButtonModule } from '@angular/material/button';
 import { DateRangePipe } from '../../../shared/pipes/date-range.pipe';
 import { BandDto } from '../../../shared/models/music.models';
 
 @Component({
   selector: 'app-band-list-presenter',
   standalone: true,
-  imports: [MatListModule, MatIconModule, MatButtonModule, DateRangePipe],
+  imports: [MatIconModule, DateRangePipe],
   template: `
-    <mat-list>
+    <div class="flex flex-col gap-1 p-2">
       @for (band of bands(); track band.mbId) {
-        <mat-list-item>
-          <span matListItemTitle>{{ band.name }}</span>
-          <span matListItemLine>{{ band.founded | dateRange: band.dissolved }}</span>
-          <button mat-icon-button matListItemMeta (click)="bandClick.emit(band)">
-            <mat-icon>chevron_right</mat-icon>
-          </button>
-        </mat-list-item>
+        <div class="connection-item" (click)="bandClick.emit(band)">
+          <div class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-surface-elevated text-ink-secondary">
+            <mat-icon>groups</mat-icon>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="text-[0.95rem] font-semibold text-ink-primary">{{ band.name }}</div>
+            <div class="text-sm text-ink-muted">{{ band.founded | dateRange: band.dissolved }}</div>
+          </div>
+          <mat-icon class="text-ink-muted">chevron_right</mat-icon>
+        </div>
       } @empty {
-        <p class="px-4 py-6 text-gray-500">No known band memberships yet.</p>
+        <p class="px-4 py-6 text-ink-muted">No known band memberships yet.</p>
       }
-    </mat-list>
+    </div>
   `,
 })
 export class BandListPresenterComponent {
