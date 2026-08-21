@@ -1,6 +1,6 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { ArtistDto, BandDto } from '../../shared/models/music.models';
+import { ArtistDto, BandDto, SearchArtistsResponse } from '../../shared/models/music.models';
 import { ApiService } from './api.service';
 
 @Injectable({ providedIn: 'root' })
@@ -10,30 +10,38 @@ export class MusicService {
   private readonly loadingSignal = signal(false);
   private readonly errorSignal = signal<string | null>(null);
 
+  private readonly searchResultsSignal = signal<SearchArtistsResponse | null>(null);
+  private readonly searchLoadingSignal = signal(false);
+  private readonly searchErrorSignal = signal<string | null>(null);
+
   readonly currentArtist = this.currentArtistSignal.asReadonly();
   readonly currentBand = this.currentBandSignal.asReadonly();
   readonly loading = this.loadingSignal.asReadonly();
   readonly error = this.errorSignal.asReadonly();
+
+  readonly searchResults = this.searchResultsSignal.asReadonly();
+  readonly searchLoading = this.searchLoadingSignal.asReadonly();
+  readonly searchError = this.searchErrorSignal.asReadonly();
 
   readonly bandCount = computed(() => this.currentArtist()?.bands.length ?? 0);
   readonly isLoaded = computed(() => this.currentArtist() !== null);
 
   constructor(private readonly apiService: ApiService) {}
 
-  async searchArtist(name: string, fresh = false): Promise<ArtistDto | null> {
-    this.loadingSignal.set(true);
-    this.errorSignal.set(null);
+  async searchArtists(query: string, page = 1, pageSize = 10): Promise<SearchArtistsResponse | null> {
+    this.searchLoadingSignal.set(true);
+    this.searchErrorSignal.set(null);
 
     try {
-      const artist = await firstValueFrom(this.apiService.searchArtist(name, fresh));
-      this.currentArtistSignal.set(artist);
-      return artist;
+      const response = await firstValueFrom(this.apiService.searchArtists(query, page, pageSize));
+      this.searchResultsSignal.set(response);
+      return response;
     } catch {
-      this.currentArtistSignal.set(null);
-      this.errorSignal.set(`Artist "${name}" not found`);
+      this.searchResultsSignal.set(null);
+      this.searchErrorSignal.set(`Search failed for "${query}"`);
       return null;
     } finally {
-      this.loadingSignal.set(false);
+      this.searchLoadingSignal.set(false);
     }
   }
 

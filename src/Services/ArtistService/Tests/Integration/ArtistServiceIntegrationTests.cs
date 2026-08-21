@@ -61,7 +61,7 @@ public class ArtistServiceIntegrationTests : IClassFixture<ArtistServiceIntegrat
     }
 
     [Fact]
-    public async Task SearchArtist_ReturnsCachedArtist_ByName()
+    public async Task SearchArtists_ReturnsCachedArtist_ByPartialCaseInsensitiveName()
     {
         using (var scope = _factory.Services.CreateScope())
         {
@@ -76,26 +76,54 @@ public class ArtistServiceIntegrationTests : IClassFixture<ArtistServiceIntegrat
         }
 
         var client = _factory.CreateClient();
-        var response = await client.GetAsync($"/api/artists/search?name={Uri.EscapeDataString("Searchable Artist")}");
+        var response = await client.GetAsync("/api/artists/search?q=searchable");
 
         response.EnsureSuccessStatusCode();
-        var dto = await response.Content.ReadFromJsonAsync<ArtistDto>();
+        var dto = await response.Content.ReadFromJsonAsync<SearchArtistsResponse>();
 
         Assert.NotNull(dto);
-        Assert.Equal("seed-artist-2", dto!.MbId);
+        Assert.Equal(1, dto!.TotalCount);
+        Assert.Equal("seed-artist-2", dto.Results[0].MbId);
     }
 
     [Fact]
-    public async Task SearchArtist_ReturnsNotFound_WhenNameDoesNotExistAndCrawlFails()
+    public async Task SearchArtists_FallsBackToMusicBrainzCrawl_WhenNoLocalMatches()
+    {
+        var crawlResult = new MusicBrainzCrawlResult(
+            new MusicBrainzArtistDetail { Id = "crawled-mbid", Name = "Freshly Crawled Artist" },
+            new List<MusicBrainzRelation>());
+
+        _factory.MusicBrainzClientMock
+            .Setup(c => c.GetArtistAsync("zzz-nomatch-query", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(crawlResult);
+
+        var client = _factory.CreateClient();
+        var response = await client.GetAsync("/api/artists/search?q=zzz-nomatch-query");
+
+        response.EnsureSuccessStatusCode();
+        var dto = await response.Content.ReadFromJsonAsync<SearchArtistsResponse>();
+
+        Assert.NotNull(dto);
+        Assert.Equal(1, dto!.TotalCount);
+        Assert.Equal("crawled-mbid", dto.Results[0].MbId);
+    }
+
+    [Fact]
+    public async Task SearchArtists_ReturnsEmptyResults_WhenNothingLocalOrOnMusicBrainz()
     {
         _factory.MusicBrainzClientMock
-            .Setup(c => c.GetArtistAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Setup(c => c.GetArtistAsync("completely-unknown-query", It.IsAny<CancellationToken>()))
             .ReturnsAsync((MusicBrainzCrawlResult?)null);
 
         var client = _factory.CreateClient();
-        var response = await client.GetAsync($"/api/artists/search?name={Uri.EscapeDataString("Nobody Ever Heard Of")}");
+        var response = await client.GetAsync("/api/artists/search?q=completely-unknown-query");
 
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        response.EnsureSuccessStatusCode();
+        var dto = await response.Content.ReadFromJsonAsync<SearchArtistsResponse>();
+
+        Assert.NotNull(dto);
+        Assert.Equal(0, dto!.TotalCount);
+        Assert.Empty(dto.Results);
     }
 
     public class TestFactory : WebApplicationFactory<Program>
