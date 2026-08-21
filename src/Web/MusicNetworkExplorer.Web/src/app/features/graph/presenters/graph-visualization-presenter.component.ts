@@ -16,17 +16,13 @@ interface GraphLink {
 @Component({
   selector: 'app-graph-visualization-presenter',
   standalone: true,
-  template: `
-    <div class="flex justify-center py-4">
-      <svg #svgContainer [attr.width]="width" [attr.height]="height" class="rounded border border-gray-200 bg-white"></svg>
-    </div>
-  `,
+  template: `<svg #svgContainer viewBox="0 0 720 480" class="h-full min-h-[380px] w-full"></svg>`,
 })
 export class GraphVisualizationPresenterComponent {
   artist = input<ArtistDto | null>(null);
 
-  protected readonly width = 720;
-  protected readonly height = 480;
+  private readonly width = 720;
+  private readonly height = 480;
 
   private readonly svgRef = viewChild<ElementRef<SVGSVGElement>>('svgContainer');
 
@@ -67,11 +63,11 @@ export class GraphVisualizationPresenterComponent {
       )
       .force('charge', d3.forceManyBody().strength(-260))
       .force('center', d3.forceCenter(this.width / 2, this.height / 2))
-      .force('collide', d3.forceCollide(40));
+      .force('collide', d3.forceCollide(44));
 
     const link = svg
       .append('g')
-      .attr('stroke', '#cbd5e1')
+      .attr('stroke', '#3d3d52')
       .attr('stroke-width', 1.5)
       .selectAll('line')
       .data(links)
@@ -82,6 +78,7 @@ export class GraphVisualizationPresenterComponent {
       .selectAll<SVGGElement, GraphNode>('g')
       .data(nodes)
       .join('g')
+      .style('cursor', 'pointer')
       .call(
         d3
           .drag<SVGGElement, GraphNode>()
@@ -99,20 +96,33 @@ export class GraphVisualizationPresenterComponent {
             d.fx = null;
             d.fy = null;
           }),
-      );
+      )
+      .on('mouseenter', function () {
+        d3.select(this).select('circle').style('filter', 'brightness(1.25) drop-shadow(0 0 8px rgba(124,92,255,0.5))');
+      })
+      .on('mouseleave', function () {
+        d3.select(this).select('circle').style('filter', null);
+      });
 
     node
       .append('circle')
-      .attr('r', (d) => (d.kind === 'artist' ? 22 : 14))
-      .attr('fill', (d) => (d.kind === 'artist' ? '#4f46e5' : '#10b981'));
+      .attr('r', (d) => (d.kind === 'artist' ? 30 : 20))
+      .attr('fill', (d) => (d.kind === 'artist' ? '#7c5cff' : '#22c55e'))
+      .attr('stroke', (d) => (d.kind === 'artist' ? '#9578ff' : '#4ade80'))
+      .attr('stroke-width', 2)
+      .style('transition', 'filter 0.2s');
 
     node
       .append('text')
       .text((d) => d.label)
-      .attr('font-size', 11)
+      .attr('font-size', 12)
+      .attr('font-family', 'Inter, sans-serif')
       .attr('text-anchor', 'middle')
-      .attr('dy', (d) => (d.kind === 'artist' ? 36 : 26))
-      .attr('fill', '#374151');
+      .attr('dy', (d) => (d.kind === 'artist' ? 48 : 36))
+      .attr('fill', '#f0f0f5')
+      .attr('stroke', '#0a0a0f')
+      .attr('stroke-width', 3)
+      .attr('paint-order', 'stroke');
 
     const asNode = (value: string | GraphNode): GraphNode => value as unknown as GraphNode;
 

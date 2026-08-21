@@ -9,7 +9,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
     <div class="flex flex-col items-center justify-center gap-4 py-16">
       <mat-spinner [diameter]="diameter()" />
       @if (message()) {
-        <p class="text-gray-500">{{ message() }}</p>
+        <p class="text-ink-muted">{{ message() }}</p>
       }
     </div>
   `,

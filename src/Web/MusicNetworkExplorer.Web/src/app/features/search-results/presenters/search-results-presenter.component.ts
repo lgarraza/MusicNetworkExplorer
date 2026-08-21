@@ -1,7 +1,5 @@
 import { Component, EventEmitter, Output, computed, input } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { MatCardModule } from '@angular/material/card';
-import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ArtistSearchResultDto, SearchArtistsResponse } from '../../../shared/models/music.models';
 import { SafeUrlPipe } from '../../../shared/pipes/safe-url.pipe';
@@ -10,28 +8,33 @@ import { LoadingSpinnerComponent } from '../../shared-features/loading-spinner.c
 @Component({
   selector: 'app-search-results-presenter',
   standalone: true,
-  imports: [DatePipe, MatCardModule, MatButtonModule, MatIconModule, SafeUrlPipe, LoadingSpinnerComponent],
+  imports: [DatePipe, MatIconModule, SafeUrlPipe, LoadingSpinnerComponent],
   template: `
-    <div class="mx-auto max-w-3xl px-4 py-6">
-      <button mat-icon-button (click)="backClick.emit()" aria-label="Back to search">
+    <div class="mx-auto max-w-3xl px-6 py-8">
+      <button
+        class="btn-back"
+        (click)="backClick.emit()"
+        aria-label="Back to search"
+      >
         <mat-icon>arrow_back</mat-icon>
+        Back to search
       </button>
 
       @if (response(); as response) {
         @if (response.totalCount === 0) {
-          <mat-card class="mt-4">
-            <p class="p-4 text-gray-500">No artists found for "{{ query() }}".</p>
-          </mat-card>
+          <div class="card p-4">
+            <p class="text-ink-muted">No artists found for "{{ query() }}".</p>
+          </div>
         } @else {
-          <h1 class="mt-4 text-xl font-semibold text-gray-800">Results for "{{ query() }}"</h1>
-          <p class="text-gray-500">
+          <h1 class="mb-1 font-display text-xl font-semibold tracking-tight">Results for "{{ query() }}"</h1>
+          <p class="mb-4 text-ink-secondary">
             Showing {{ firstResultIndex() }}-{{ lastResultIndex() }} of {{ response.totalCount }} results
           </p>
 
-          <div class="mt-4 flex flex-col gap-3">
+          <div class="flex flex-col gap-3">
             @for (artist of response.results; track artist.mbId) {
-              <mat-card class="cursor-pointer hover:shadow-md" (click)="artistSelected.emit(artist)">
-                <div class="flex items-center gap-4 p-4">
+              <div class="card cursor-pointer p-4 transition-colors hover:border-line-hover" (click)="artistSelected.emit(artist)">
+                <div class="flex items-center gap-4">
                   @if (artist.imageUrl) {
                     <img
                       [src]="artist.imageUrl | safeUrl"
@@ -39,41 +42,41 @@ import { LoadingSpinnerComponent } from '../../shared-features/loading-spinner.c
                       class="h-12 w-12 rounded-full object-cover"
                     />
                   } @else {
-                    <div class="flex h-12 w-12 items-center justify-center rounded-full bg-gray-200">
-                      <mat-icon class="!h-6 !w-6 !text-xl text-gray-400">person</mat-icon>
+                    <div class="flex h-12 w-12 items-center justify-center rounded-full bg-surface-elevated">
+                      <mat-icon class="!h-6 !w-6 !text-xl text-ink-muted">person</mat-icon>
                     </div>
                   }
 
                   <div class="flex-1">
-                    <div class="font-semibold text-gray-800">{{ artist.name }}</div>
+                    <div class="font-semibold text-ink-primary">{{ artist.name }}</div>
                     @if (artist.birthDate) {
-                      <div class="text-sm text-gray-500">Born: {{ artist.birthDate | date: 'MMM d, y' }}</div>
+                      <div class="text-sm text-ink-muted">Born: {{ artist.birthDate | date: 'MMM d, y' }}</div>
                     }
                   </div>
 
-                  <div class="text-sm text-gray-500">
+                  <div class="text-sm text-ink-muted">
                     {{ artist.bandCount }} band{{ artist.bandCount === 1 ? '' : 's' }}
                   </div>
-                  <mat-icon>chevron_right</mat-icon>
+                  <mat-icon class="text-ink-muted">chevron_right</mat-icon>
                 </div>
-              </mat-card>
+              </div>
             }
           </div>
 
           @if (response.totalPages > 1) {
             <div class="mt-6 flex items-center justify-center gap-4">
-              <button mat-stroked-button [disabled]="response.page <= 1" (click)="pageChange.emit(response.page - 1)">
-                <mat-icon>chevron_left</mat-icon>
+              <button class="btn-ghost" [disabled]="response.page <= 1" (click)="pageChange.emit(response.page - 1)">
+                <mat-icon class="!text-base">chevron_left</mat-icon>
                 Prev
               </button>
-              <span class="text-gray-600">Page {{ response.page }} of {{ response.totalPages }}</span>
+              <span class="text-ink-secondary">Page {{ response.page }} of {{ response.totalPages }}</span>
               <button
-                mat-stroked-button
+                class="btn-ghost"
                 [disabled]="response.page >= response.totalPages"
                 (click)="pageChange.emit(response.page + 1)"
               >
                 Next
-                <mat-icon>chevron_right</mat-icon>
+                <mat-icon class="!text-base">chevron_right</mat-icon>
               </button>
             </div>
           }
@@ -81,9 +84,9 @@ import { LoadingSpinnerComponent } from '../../shared-features/loading-spinner.c
       } @else if (loading()) {
         <app-loading-spinner message="Searching..." />
       } @else if (error()) {
-        <mat-card class="mt-4 border-l-4 border-red-500">
-          <p class="p-4 text-red-600">{{ error() }}</p>
-        </mat-card>
+        <div class="card border-l-4 border-coral p-4">
+          <p class="text-coral">{{ error() }}</p>
+        </div>
       }
     </div>
   `,
