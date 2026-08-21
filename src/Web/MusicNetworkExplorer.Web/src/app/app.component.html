@@ -1,0 +1,10 @@
+<mat-toolbar color="primary" class="!flex !justify-between">
+  <a routerLink="/" class="flex items-center gap-2 text-white no-underline">
+    <mat-icon>hub</mat-icon>
+    <span class="text-lg font-semibold">{{ title }}</span>
+  </a>
+</mat-toolbar>
+
+<main class="min-h-[calc(100vh-64px)] bg-gray-50">
+  <router-outlet />
+</main>

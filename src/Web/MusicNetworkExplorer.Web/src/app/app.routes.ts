@@ -1,0 +1,31 @@
+import { Routes } from '@angular/router';
+
+export const routes: Routes = [
+  {
+    path: '',
+    loadComponent: () => import('./features/home/home-container.component').then((m) => m.HomeContainerComponent),
+  },
+  {
+    path: 'artist/:name',
+    loadComponent: () =>
+      import('./features/artist-detail/containers/artist-detail-container.component').then(
+        (m) => m.ArtistDetailContainerComponent,
+      ),
+  },
+  {
+    path: 'band/:mbid',
+    loadComponent: () =>
+      import('./features/band-detail/containers/band-detail-container.component').then(
+        (m) => m.BandDetailContainerComponent,
+      ),
+  },
+  {
+    path: 'graph',
+    loadComponent: () =>
+      import('./features/graph/containers/graph-container.component').then((m) => m.GraphContainerComponent),
+  },
+  {
+    path: '**',
+    redirectTo: '',
+  },
+];
