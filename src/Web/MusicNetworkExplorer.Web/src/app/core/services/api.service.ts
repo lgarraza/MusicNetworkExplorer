@@ -10,12 +10,21 @@ export class ApiService {
 
   constructor(private readonly http: HttpClient) {}
 
-  getArtist(name: string, fresh = false): Observable<ArtistDto> {
+  searchArtist(name: string, fresh = false): Observable<ArtistDto> {
+    let params = new HttpParams().set('name', name);
+    if (fresh) {
+      params = params.set('fresh', 'true');
+    }
+
+    return this.http.get<ArtistDto>(`${this.apiUrl}/artists/search`, { params });
+  }
+
+  getArtistByMbId(mbId: string, fresh = false): Observable<ArtistDto> {
     let params = new HttpParams();
     if (fresh) {
       params = params.set('fresh', 'true');
     }
 
-    return this.http.get<ArtistDto>(`${this.apiUrl}/artists/${encodeURIComponent(name)}`, { params });
+    return this.http.get<ArtistDto>(`${this.apiUrl}/artists/${encodeURIComponent(mbId)}`, { params });
   }
 }

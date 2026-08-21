@@ -31,9 +31,9 @@ export class ArtistDetailContainerComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.route.params
+    this.route.paramMap
       .pipe(
-        switchMap((params) => this.musicService.searchArtist(params['name'])),
+        switchMap((params) => this.musicService.searchArtistByMbId(params.get('mbId')!)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe();

@@ -25,12 +25,29 @@ export class MusicService {
     this.errorSignal.set(null);
 
     try {
-      const artist = await firstValueFrom(this.apiService.getArtist(name, fresh));
+      const artist = await firstValueFrom(this.apiService.searchArtist(name, fresh));
       this.currentArtistSignal.set(artist);
       return artist;
     } catch {
       this.currentArtistSignal.set(null);
       this.errorSignal.set(`Artist "${name}" not found`);
+      return null;
+    } finally {
+      this.loadingSignal.set(false);
+    }
+  }
+
+  async searchArtistByMbId(mbId: string, fresh = false): Promise<ArtistDto | null> {
+    this.loadingSignal.set(true);
+    this.errorSignal.set(null);
+
+    try {
+      const artist = await firstValueFrom(this.apiService.getArtistByMbId(mbId, fresh));
+      this.currentArtistSignal.set(artist);
+      return artist;
+    } catch {
+      this.currentArtistSignal.set(null);
+      this.errorSignal.set('Artist not found');
       return null;
     } finally {
       this.loadingSignal.set(false);

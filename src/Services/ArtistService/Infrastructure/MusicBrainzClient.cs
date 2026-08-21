@@ -8,6 +8,7 @@ public record MusicBrainzCrawlResult(MusicBrainzArtistDetail Artist, List<MusicB
 public interface IMusicBrainzClient
 {
     Task<MusicBrainzCrawlResult?> GetArtistAsync(string artistName, CancellationToken cancellationToken = default);
+    Task<MusicBrainzCrawlResult?> GetArtistByIdAsync(string mbid, CancellationToken cancellationToken = default);
 }
 
 public class MusicBrainzClient : IMusicBrainzClient
@@ -45,20 +46,7 @@ public class MusicBrainzClient : IMusicBrainzClient
                 return null;
             }
 
-            var detail = await GetArtistDetailAsync(bestMatch.Id, cancellationToken);
-            if (detail is null)
-            {
-                _logger.LogWarning("MusicBrainz detail lookup returned nothing for artist {ArtistMbId}", bestMatch.Id);
-                return null;
-            }
-
-            var bandRelations = detail.Relations
-                .Where(r => r.Artist is not null
-                    && r.Type.Equals(MemberOfBandRelationType, StringComparison.OrdinalIgnoreCase)
-                    && !string.Equals(r.Direction, BackwardDirection, StringComparison.OrdinalIgnoreCase))
-                .ToList();
-
-            return new MusicBrainzCrawlResult(detail, bandRelations);
+            return await BuildCrawlResultAsync(bestMatch.Id, cancellationToken);
         }
         catch (HttpRequestException ex)
         {
@@ -70,6 +58,42 @@ public class MusicBrainzClient : IMusicBrainzClient
             _logger.LogError(ex, "Timeout while crawling MusicBrainz for artist {ArtistName}", artistName);
             return null;
         }
+    }
+
+    public async Task<MusicBrainzCrawlResult?> GetArtistByIdAsync(string mbid, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await BuildCrawlResultAsync(mbid, cancellationToken);
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(ex, "HTTP error while crawling MusicBrainz for artist id {ArtistMbId}", mbid);
+            return null;
+        }
+        catch (TaskCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogError(ex, "Timeout while crawling MusicBrainz for artist id {ArtistMbId}", mbid);
+            return null;
+        }
+    }
+
+    private async Task<MusicBrainzCrawlResult?> BuildCrawlResultAsync(string mbid, CancellationToken cancellationToken)
+    {
+        var detail = await GetArtistDetailAsync(mbid, cancellationToken);
+        if (detail is null)
+        {
+            _logger.LogWarning("MusicBrainz detail lookup returned nothing for artist {ArtistMbId}", mbid);
+            return null;
+        }
+
+        var bandRelations = detail.Relations
+            .Where(r => r.Artist is not null
+                && r.Type.Equals(MemberOfBandRelationType, StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(r.Direction, BackwardDirection, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        return new MusicBrainzCrawlResult(detail, bandRelations);
     }
 
     private async Task<MusicBrainzSearchResponse?> SearchArtistAsync(string artistName, CancellationToken cancellationToken)

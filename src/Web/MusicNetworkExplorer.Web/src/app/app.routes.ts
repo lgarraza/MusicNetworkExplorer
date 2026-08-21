@@ -6,7 +6,7 @@ export const routes: Routes = [
     loadComponent: () => import('./features/home/home-container.component').then((m) => m.HomeContainerComponent),
   },
   {
-    path: 'artist/:name',
+    path: 'artist/:slug/:mbId',
     loadComponent: () =>
       import('./features/artist-detail/containers/artist-detail-container.component').then(
         (m) => m.ArtistDetailContainerComponent,
