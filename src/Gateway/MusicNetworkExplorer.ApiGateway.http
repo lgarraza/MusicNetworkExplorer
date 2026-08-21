@@ -1,0 +1,6 @@
+@MusicNetworkExplorer.ApiGateway_HostAddress = http://localhost:5052
+
+GET {{MusicNetworkExplorer.ApiGateway_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

@@ -1,0 +1,32 @@
+# VS/Rider
+.vs/
+.vscode/
+*.sln.user
+bin/
+obj/
+*.suo
+*.user
+
+# .NET
+*.dll
+*.exe
+appsettings.*.json
+
+# Logs
+logs/
+*.log
+
+# Environment
+.env
+.env.local
+
+# Docker
+.docker/
+
+# Node
+node_modules/
+dist/
+
+# IDE
+.idea/
+*.swp

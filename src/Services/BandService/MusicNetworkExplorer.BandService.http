@@ -1,0 +1,6 @@
+@MusicNetworkExplorer.BandService_HostAddress = http://localhost:5267
+
+GET {{MusicNetworkExplorer.BandService_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

@@ -1,0 +1,92 @@
+services:
+  musicnetwork-db:
+    image: postgres:15-alpine
+    container_name: musicnetwork-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: musicnetwork
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - musicnetwork
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: src/Gateway/Dockerfile
+    container_name: musicnetwork-gateway
+    ports:
+      - "5000:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+    depends_on:
+      musicnetwork-db:
+        condition: service_healthy
+    networks:
+      - musicnetwork
+
+  artist-service:
+    build:
+      context: .
+      dockerfile: src/Services/ArtistService/Dockerfile
+    container_name: musicnetwork-artist
+    ports:
+      - "5001:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__ArtistDb=Host=musicnetwork-db;Port=5432;Database=musicnetwork;Username=postgres;Password=postgres;
+      - MusicBrainz__BaseUrl=https://musicbrainz.org/ws/2/
+      - MusicBrainz__UserAgent=MusicNetworkExplorer/1.0 ( https://github.com/musicnetworkexplorer )
+      - ImageService__BaseUrl=http://image-service:8080/
+    depends_on:
+      musicnetwork-db:
+        condition: service_healthy
+    networks:
+      - musicnetwork
+
+  band-service:
+    build:
+      context: .
+      dockerfile: src/Services/BandService/Dockerfile
+    container_name: musicnetwork-band
+    ports:
+      - "5002:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__BandDb=Host=musicnetwork-db;Port=5432;Database=musicnetwork;Username=postgres;Password=postgres;
+    depends_on:
+      musicnetwork-db:
+        condition: service_healthy
+    networks:
+      - musicnetwork
+
+  image-service:
+    build:
+      context: .
+      dockerfile: src/Services/ImageService/Dockerfile
+    container_name: musicnetwork-image
+    ports:
+      - "5003:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - Spotify__ClientId=${SPOTIFY_CLIENT_ID}
+      - Spotify__ClientSecret=${SPOTIFY_CLIENT_SECRET}
+    depends_on:
+      - musicnetwork-db
+    networks:
+      - musicnetwork
+
+volumes:
+  postgres_data:
+
+networks:
+  musicnetwork:
+    driver: bridge
