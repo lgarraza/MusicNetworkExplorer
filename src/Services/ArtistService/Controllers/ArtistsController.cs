@@ -18,28 +18,28 @@ public class ArtistsController : ControllerBase
     }
 
     [HttpGet("search")]
-    public async Task<IActionResult> SearchArtist(
-        [FromQuery] string name,
-        [FromQuery] bool fresh = false,
-        [FromQuery] int limit = 50,
+    public async Task<IActionResult> SearchArtists(
+        [FromQuery] string q,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 10,
         CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(name))
+        if (string.IsNullOrWhiteSpace(q))
         {
-            return BadRequest("Artist name is required.");
+            return BadRequest("Search query is required.");
         }
 
         try
         {
-            var query = new GetArtistQuery(name, fresh, limit);
+            var query = new SearchArtistsQuery(q, page, pageSize);
             var result = await _mediator.Send(query, cancellationToken);
 
-            return result is null ? NotFound() : Ok(result);
+            return Ok(result);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error searching for artist {ArtistName}", name);
-            return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while retrieving the artist.");
+            _logger.LogError(ex, "Error searching for artists with query {Query}", q);
+            return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while searching for artists.");
         }
     }
 

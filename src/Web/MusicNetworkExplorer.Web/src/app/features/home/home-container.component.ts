@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { Router } from '@angular/router';
 import { MusicService } from '../../core/services/music.service';
+import { slugify } from '../../shared/utils/slugify';
 import { HomePresenterComponent } from './home-presenter.component';
 
 @Component({
@@ -9,8 +10,8 @@ import { HomePresenterComponent } from './home-presenter.component';
   imports: [HomePresenterComponent],
   template: `
     <app-home-presenter
-      [loading]="musicService.loading()"
-      [error]="musicService.error()"
+      [loading]="musicService.searchLoading()"
+      [error]="musicService.searchError()"
       (search)="onSearch($event)"
     />
   `,
@@ -29,20 +30,18 @@ export class HomeContainerComponent {
       return;
     }
 
-    // Limpiar estado anterior ANTES de buscar
     this.musicService.clearArtist();
 
-    // Buscar artista
-    const artist = await this.musicService.searchArtist(trimmedName);
+    const response = await this.musicService.searchArtists(trimmedName, 1, 10);
+    if (!response || response.results.length === 0) {
+      return;
+    }
 
-    // Solo navegar si encontró
-    if (artist) {
-      const slug = artist.name
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '');
-
-      await this.router.navigate(['/artist', slug, artist.mbId]);
+    if (response.results.length === 1) {
+      const artist = response.results[0];
+      await this.router.navigate(['/artist', slugify(artist.name), artist.mbId]);
+    } else {
+      await this.router.navigate(['/search-results', trimmedName]);
     }
   }
 }
