@@ -1,21 +1,24 @@
 <Solution>
-  <Folder Name="/src/">
-    <Project Path="src/Gateway/MusicNetworkExplorer.ApiGateway.csproj"/>
+  <Folder Name="/scripts/">
+    <Project Path="scripts/SeedMusicBrainzData/SeedMusicBrainzData.csproj" />
   </Folder>
-  <Folder Name="/src/Services/"/>
+  <Folder Name="/src/">
+    <Project Path="src/Gateway/MusicNetworkExplorer.ApiGateway.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/" />
   <Folder Name="/src/Services/ArtistService/">
-    <Project Path="src/Services/ArtistService/MusicNetworkExplorer.ArtistService.csproj"/>
+    <Project Path="src/Services/ArtistService/MusicNetworkExplorer.ArtistService.csproj" />
   </Folder>
   <Folder Name="/src/Services/ArtistService/Tests/">
-    <Project Path="src/Services/ArtistService/Tests/MusicNetworkExplorer.ArtistService.Tests.csproj"/>
+    <Project Path="src/Services/ArtistService/Tests/MusicNetworkExplorer.ArtistService.Tests.csproj" />
   </Folder>
   <Folder Name="/src/Services/BandService/">
-    <Project Path="src/Services/BandService/MusicNetworkExplorer.BandService.csproj"/>
+    <Project Path="src/Services/BandService/MusicNetworkExplorer.BandService.csproj" />
   </Folder>
   <Folder Name="/src/Services/ImageService/">
-    <Project Path="src/Services/ImageService/MusicNetworkExplorer.ImageService.csproj"/>
+    <Project Path="src/Services/ImageService/MusicNetworkExplorer.ImageService.csproj" />
   </Folder>
   <Folder Name="/src/Shared/">
-    <Project Path="src/Shared/MusicNetworkExplorer.Common/MusicNetworkExplorer.Common.csproj"/>
+    <Project Path="src/Shared/MusicNetworkExplorer.Common/MusicNetworkExplorer.Common.csproj" />
   </Folder>
 </Solution>

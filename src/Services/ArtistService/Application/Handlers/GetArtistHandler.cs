@@ -99,7 +99,7 @@ public class GetArtistHandler : IRequestHandler<GetArtistQuery, ArtistDto?>
         {
             var bandInfo = relation.Artist!;
 
-            var band = await _context.Bands.FirstOrDefaultAsync(b => b.MbId == bandInfo.Id, cancellationToken);
+            var band = await _context.Bands.FindAsync(new object[] { bandInfo.Id }, cancellationToken);
             if (band is null)
             {
                 band = new Band { MbId = bandInfo.Id };
