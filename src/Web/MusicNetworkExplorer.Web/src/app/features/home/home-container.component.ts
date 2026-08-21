@@ -16,15 +16,33 @@ import { HomePresenterComponent } from './home-presenter.component';
   `,
 })
 export class HomeContainerComponent {
+  private readonly MIN_SEARCH_LENGTH = 3;
+
   constructor(
     protected readonly musicService: MusicService,
     private readonly router: Router,
   ) {}
 
   async onSearch(artistName: string): Promise<void> {
-    const artist = await this.musicService.searchArtist(artistName);
+    const trimmedName = artistName.trim();
+    if (trimmedName.length < this.MIN_SEARCH_LENGTH) {
+      return;
+    }
+
+    // Limpiar estado anterior ANTES de buscar
+    this.musicService.clearArtist();
+
+    // Buscar artista
+    const artist = await this.musicService.searchArtist(trimmedName);
+
+    // Solo navegar si encontró
     if (artist) {
-      await this.router.navigate(['/artist', artistName]);
+      const slug = artist.name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+
+      await this.router.navigate(['/artist', slug, artist.mbId]);
     }
   }
 }

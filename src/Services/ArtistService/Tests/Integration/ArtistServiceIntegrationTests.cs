@@ -23,7 +23,7 @@ public class ArtistServiceIntegrationTests : IClassFixture<ArtistServiceIntegrat
     }
 
     [Fact]
-    public async Task GetArtist_ReturnsSeededArtist_FromDatabase()
+    public async Task GetArtist_ReturnsSeededArtist_ByMbId()
     {
         using (var scope = _factory.Services.CreateScope())
         {
@@ -38,7 +38,7 @@ public class ArtistServiceIntegrationTests : IClassFixture<ArtistServiceIntegrat
         }
 
         var client = _factory.CreateClient();
-        var response = await client.GetAsync($"/api/artists/{Uri.EscapeDataString("Integration Artist")}");
+        var response = await client.GetAsync("/api/artists/seed-artist-1");
 
         response.EnsureSuccessStatusCode();
         var dto = await response.Content.ReadFromJsonAsync<ArtistDto>();
@@ -48,14 +48,52 @@ public class ArtistServiceIntegrationTests : IClassFixture<ArtistServiceIntegrat
     }
 
     [Fact]
-    public async Task GetArtist_ReturnsNotFound_WhenArtistDoesNotExistAndCrawlFails()
+    public async Task GetArtist_ReturnsNotFound_WhenMbIdDoesNotExistAndCrawlFails()
+    {
+        _factory.MusicBrainzClientMock
+            .Setup(c => c.GetArtistByIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((MusicBrainzCrawlResult?)null);
+
+        var client = _factory.CreateClient();
+        var response = await client.GetAsync("/api/artists/unknown-mbid");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task SearchArtist_ReturnsCachedArtist_ByName()
+    {
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<ArtistContext>();
+            context.Artists.Add(new Artist
+            {
+                MbId = "seed-artist-2",
+                Name = "Searchable Artist",
+                FetchedAt = DateTime.UtcNow
+            });
+            await context.SaveChangesAsync();
+        }
+
+        var client = _factory.CreateClient();
+        var response = await client.GetAsync($"/api/artists/search?name={Uri.EscapeDataString("Searchable Artist")}");
+
+        response.EnsureSuccessStatusCode();
+        var dto = await response.Content.ReadFromJsonAsync<ArtistDto>();
+
+        Assert.NotNull(dto);
+        Assert.Equal("seed-artist-2", dto!.MbId);
+    }
+
+    [Fact]
+    public async Task SearchArtist_ReturnsNotFound_WhenNameDoesNotExistAndCrawlFails()
     {
         _factory.MusicBrainzClientMock
             .Setup(c => c.GetArtistAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((MusicBrainzCrawlResult?)null);
 
         var client = _factory.CreateClient();
-        var response = await client.GetAsync($"/api/artists/{Uri.EscapeDataString("Nobody Ever Heard Of")}");
+        var response = await client.GetAsync($"/api/artists/search?name={Uri.EscapeDataString("Nobody Ever Heard Of")}");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }

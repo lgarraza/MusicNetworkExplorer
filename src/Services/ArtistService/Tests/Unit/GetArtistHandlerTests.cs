@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Moq;
 using MusicNetworkExplorer.ArtistService.Application.Handlers;
 using MusicNetworkExplorer.ArtistService.Application.Queries;
+using MusicNetworkExplorer.ArtistService.Application.Services;
 using MusicNetworkExplorer.ArtistService.Domain;
 using MusicNetworkExplorer.ArtistService.Infrastructure;
 
@@ -24,7 +25,8 @@ public class GetArtistHandlerTests
         IMusicBrainzClient musicBrainzClient,
         IServiceScopeFactory scopeFactory)
     {
-        return new GetArtistHandler(context, musicBrainzClient, scopeFactory, NullLogger<GetArtistHandler>.Instance);
+        var cache = new ArtistCacheService(context, scopeFactory, NullLogger<ArtistCacheService>.Instance);
+        return new GetArtistHandler(cache, musicBrainzClient, NullLogger<GetArtistHandler>.Instance);
     }
 
     [Fact]

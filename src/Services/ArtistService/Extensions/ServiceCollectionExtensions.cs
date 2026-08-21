@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using MusicNetworkExplorer.ArtistService.Application.Handlers;
+using MusicNetworkExplorer.ArtistService.Application.Services;
 using MusicNetworkExplorer.ArtistService.Infrastructure;
 
 namespace MusicNetworkExplorer.ArtistService.Extensions;
@@ -10,6 +11,8 @@ public static class ServiceCollectionExtensions
     {
         services.AddDbContext<ArtistContext>(options =>
             options.UseNpgsql(configuration.GetConnectionString("ArtistDb")));
+
+        services.AddScoped<IArtistCacheService, ArtistCacheService>();
 
         services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(GetArtistHandler).Assembly));
 
