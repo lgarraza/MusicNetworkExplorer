@@ -5,6 +5,7 @@ namespace MusicNetworkExplorer.ArtistService.Infrastructure;
 public interface IImageServiceClient
 {
     Task<string?> GetArtistImageUrlAsync(string artistMbId, string artistName, CancellationToken cancellationToken = default);
+    Task<string?> GetBandImageUrlAsync(string bandMbId, string bandName, CancellationToken cancellationToken = default);
 }
 
 public class ImageServiceClient : IImageServiceClient
@@ -31,6 +32,23 @@ public class ImageServiceClient : IImageServiceClient
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
             _logger.LogWarning(ex, "ImageService lookup failed for artist {ArtistMbId} ({ArtistName})", artistMbId, artistName);
+            return null;
+        }
+    }
+
+    public async Task<string?> GetBandImageUrlAsync(string bandMbId, string bandName, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var response = await _httpClient.GetFromJsonAsync<ImageServiceResponse>(
+                $"api/images/band/{bandMbId}?name={Uri.EscapeDataString(bandName)}",
+                cancellationToken);
+
+            return response?.ImageUrl;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _logger.LogWarning(ex, "ImageService lookup failed for band {BandMbId} ({BandName})", bandMbId, bandName);
             return null;
         }
     }

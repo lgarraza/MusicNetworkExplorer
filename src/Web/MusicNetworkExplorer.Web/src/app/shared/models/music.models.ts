@@ -3,6 +3,7 @@ export interface BandDto {
   name: string;
   founded: string | null;
   dissolved: string | null;
+  imageUrl: string | null;
   joinDate: string | null;
   leaveDate: string | null;
 }
@@ -21,7 +22,7 @@ export interface ArtistSearchResultDto {
   name: string;
   birthDate: string | null;
   imageUrl: string | null;
-  bandCount: number;
+  bandCount: number | null;
 }
 
 export interface SearchArtistsResponse {

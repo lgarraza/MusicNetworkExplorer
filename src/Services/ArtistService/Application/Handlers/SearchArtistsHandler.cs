@@ -1,5 +1,5 @@
-using MediatR;
 using Microsoft.EntityFrameworkCore;
+using MediatR;
 using MusicNetworkExplorer.ArtistService.Application.DTOs;
 using MusicNetworkExplorer.ArtistService.Application.Queries;
 using MusicNetworkExplorer.ArtistService.Domain;
@@ -10,13 +10,13 @@ namespace MusicNetworkExplorer.ArtistService.Application.Handlers;
 public class SearchArtistsHandler : IRequestHandler<SearchArtistsQuery, SearchArtistsResponse>
 {
     private readonly ArtistContext _context;
-    private readonly IMediator _mediator;
+    private readonly IMusicBrainzClient _musicBrainzClient;
     private readonly ILogger<SearchArtistsHandler> _logger;
 
-    public SearchArtistsHandler(ArtistContext context, IMediator mediator, ILogger<SearchArtistsHandler> logger)
+    public SearchArtistsHandler(ArtistContext context, IMusicBrainzClient musicBrainzClient, ILogger<SearchArtistsHandler> logger)
     {
         _context = context;
-        _mediator = mediator;
+        _musicBrainzClient = musicBrainzClient;
         _logger = logger;
     }
 
@@ -27,45 +27,40 @@ public class SearchArtistsHandler : IRequestHandler<SearchArtistsQuery, SearchAr
         var pageSize = Math.Clamp(request.PageSize, 1, 100);
         var loweredQuery = query.ToLowerInvariant();
 
-        var matches = _context.Artists.Where(a => a.Name.ToLower().Contains(loweredQuery));
-        var totalCount = await matches.CountAsync(cancellationToken);
-
-        if (totalCount == 0 && page == 1)
-        {
-            return await SearchViaMusicBrainzFallbackAsync(query, page, pageSize, cancellationToken);
-        }
-
-        var pagedArtists = await matches
+        var localMatches = await _context.Artists
             .Include(a => a.Memberships)
-            .OrderBy(a => a.Name.ToLower() == loweredQuery ? 0 : 1)
-            .ThenBy(a => a.Name)
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
+            .Where(a => a.Name.ToLower().Contains(loweredQuery))
             .ToListAsync(cancellationToken);
 
-        var results = pagedArtists.Select(MapToSearchResult).ToList();
-        return new SearchArtistsResponse(results, totalCount, page, pageSize);
-    }
-
-    private async Task<SearchArtistsResponse> SearchViaMusicBrainzFallbackAsync(
-        string query, int page, int pageSize, CancellationToken cancellationToken)
-    {
-        _logger.LogInformation("No local matches for {Query}; falling back to a MusicBrainz crawl", query);
-
-        var artistDto = await _mediator.Send(new GetArtistQuery(query), cancellationToken);
-        if (artistDto is null)
+        var merged = new Dictionary<string, ArtistSearchResultDto>();
+        foreach (var artist in localMatches)
         {
-            return new SearchArtistsResponse(Array.Empty<ArtistSearchResultDto>(), 0, page, pageSize);
+            merged[artist.MbId] = MapToSearchResult(artist);
         }
 
-        var result = new ArtistSearchResultDto(
-            artistDto.MbId,
-            artistDto.Name,
-            artistDto.BirthDate,
-            artistDto.ImageUrl,
-            artistDto.Bands.Count);
+        var candidates = await _musicBrainzClient.SearchArtistCandidatesAsync(query, cancellationToken);
+        foreach (var candidate in candidates)
+        {
+            if (merged.ContainsKey(candidate.MbId))
+            {
+                continue;
+            }
 
-        return new SearchArtistsResponse(new List<ArtistSearchResultDto> { result }, 1, page, pageSize);
+            merged[candidate.MbId] = new ArtistSearchResultDto(candidate.MbId, candidate.Name, candidate.BirthDate, null, null);
+        }
+
+        var ordered = merged.Values
+            .OrderBy(a => a.Name.Equals(query, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+            .ThenBy(a => a.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var totalCount = ordered.Count;
+        var pagedResults = ordered
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToList();
+
+        return new SearchArtistsResponse(pagedResults, totalCount, page, pageSize);
     }
 
     private static ArtistSearchResultDto MapToSearchResult(Artist artist)

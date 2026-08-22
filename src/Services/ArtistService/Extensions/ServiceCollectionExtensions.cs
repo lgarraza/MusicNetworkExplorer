@@ -14,7 +14,7 @@ public static class ServiceCollectionExtensions
 
         services.AddScoped<IArtistCacheService, ArtistCacheService>();
 
-        services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(GetArtistHandler).Assembly));
+        services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(GetArtistByIdHandler).Assembly));
 
         services.AddHttpClient<IMusicBrainzClient, MusicBrainzClient>((_, client) =>
         {

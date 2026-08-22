@@ -62,6 +62,16 @@ export class MusicService {
     }
   }
 
+  async refreshArtist(mbId: string): Promise<ArtistDto | null> {
+    try {
+      const artist = await firstValueFrom(this.apiService.getArtistByMbId(mbId, false));
+      this.currentArtistSignal.set(artist);
+      return artist;
+    } catch {
+      return null;
+    }
+  }
+
   selectBand(band: BandDto): void {
     this.currentBandSignal.set(band);
   }

@@ -37,9 +37,10 @@ export class HomeContainerComponent {
       return;
     }
 
-    if (response.results.length === 1) {
-      const artist = response.results[0];
-      await this.router.navigate(['/artist', slugify(artist.name), artist.mbId]);
+    const exactMatch = response.results.find((artist) => artist.name.toLowerCase() === trimmedName.toLowerCase());
+
+    if (exactMatch) {
+      await this.router.navigate(['/artist', slugify(exactMatch.name), exactMatch.mbId]);
     } else {
       await this.router.navigate(['/search-results', trimmedName]);
     }

@@ -5,7 +5,7 @@ public record ArtistSearchResultDto(
     string Name,
     DateOnly? BirthDate,
     string? ImageUrl,
-    int BandCount);
+    int? BandCount);
 
 public record SearchArtistsResponse(
     IReadOnlyList<ArtistSearchResultDto> Results,

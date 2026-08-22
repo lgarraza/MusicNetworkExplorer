@@ -18,6 +18,9 @@
   <Folder Name="/src/Services/ImageService/">
     <Project Path="src/Services/ImageService/MusicNetworkExplorer.ImageService.csproj" />
   </Folder>
+  <Folder Name="/src/Services/ImageService/Tests/">
+    <Project Path="src/Services/ImageService/Tests/MusicNetworkExplorer.ImageService.Tests.csproj" />
+  </Folder>
   <Folder Name="/src/Shared/">
     <Project Path="src/Shared/MusicNetworkExplorer.Common/MusicNetworkExplorer.Common.csproj" />
   </Folder>

@@ -55,7 +55,11 @@ import { LoadingSpinnerComponent } from '../../shared-features/loading-spinner.c
                   </div>
 
                   <div class="text-sm text-ink-muted">
-                    {{ artist.bandCount }} band{{ artist.bandCount === 1 ? '' : 's' }}
+                    @if (artist.bandCount === null) {
+                      Not yet indexed
+                    } @else {
+                      {{ artist.bandCount }} band{{ artist.bandCount === 1 ? '' : 's' }}
+                    }
                   </div>
                   <mat-icon class="text-ink-muted">chevron_right</mat-icon>
                 </div>

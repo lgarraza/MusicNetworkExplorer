@@ -13,5 +13,6 @@ public record BandMembershipDto(
     string Name,
     DateOnly? Founded,
     DateOnly? Dissolved,
+    string? ImageUrl,
     DateOnly? JoinDate,
     DateOnly? LeaveDate);
