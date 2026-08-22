@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Output, input, signal } from '@angular/core';
+import { Component, EventEmitter, Output, effect, input, signal } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { DatePipe } from '@angular/common';
 import { ArtistDto, BandDto } from '../../../shared/models/music.models';
@@ -37,10 +37,11 @@ import { MembershipTimelinePresenterComponent } from './membership-timeline-pres
             class="pointer-events-none absolute inset-y-0 right-0 w-2/5 bg-gradient-to-r from-transparent to-[rgba(124,92,255,0.06)]"
           ></div>
 
-          @if (artist.imageUrl) {
+          @if (artist.imageUrl && !imageLoadFailed()) {
             <img
               [src]="artist.imageUrl | safeUrl"
               [alt]="artist.name"
+              (error)="imageLoadFailed.set(true)"
               class="relative h-[140px] w-[140px] shrink-0 rounded-[20px] border-2 border-line object-cover shadow-[0_12px_40px_rgba(0,0,0,0.4)]"
             />
           } @else {
@@ -112,6 +113,17 @@ export class ArtistDetailPresenterComponent {
   @Output() viewGraph = new EventEmitter<void>();
 
   protected readonly shareLabel = signal('Share');
+  protected readonly imageLoadFailed = signal(false);
+
+  constructor() {
+    effect(
+      () => {
+        this.artist();
+        this.imageLoadFailed.set(false);
+      },
+      { allowSignalWrites: true },
+    );
+  }
 
   async onShare(): Promise<void> {
     try {

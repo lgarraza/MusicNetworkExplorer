@@ -31,6 +31,12 @@ public class GetArtistByIdHandler : IRequestHandler<GetArtistByIdQuery, ArtistDt
         if (existing is not null && isFresh && !request.ForceFresh)
         {
             _logger.LogInformation("Returning cached artist {ArtistMbId} (fetched at {FetchedAt})", existing.MbId, existing.FetchedAt);
+
+            if (string.IsNullOrEmpty(existing.ImageUrl))
+            {
+                _cache.QueueImageFetch(existing.MbId, existing.Name);
+            }
+
             return _cache.MapToDto(existing, request.BandLimit);
         }
 

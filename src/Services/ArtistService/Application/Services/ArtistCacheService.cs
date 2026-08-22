@@ -66,9 +66,33 @@ public class ArtistCacheService : IArtistCacheService
             }
 
             band.Name = bandInfo.Name;
-            band.Founded = MusicBrainzClient.ParsePartialDate(bandInfo.LifeSpan?.Begin);
-            band.Dissolved = MusicBrainzClient.ParsePartialDate(bandInfo.LifeSpan?.End);
+
+            // MusicBrainz never includes a related artist's own life-span inline on a
+            // relation payload, only on a direct lookup of that artist/band by id - so
+            // only overwrite when we actually got a value, and backfill in the background
+            // otherwise, rather than clobbering data a previous backfill already fetched.
+            var incomingFounded = MusicBrainzClient.ParsePartialDate(bandInfo.LifeSpan?.Begin);
+            var incomingDissolved = MusicBrainzClient.ParsePartialDate(bandInfo.LifeSpan?.End);
+            if (incomingFounded is not null)
+            {
+                band.Founded = incomingFounded;
+            }
+            if (incomingDissolved is not null)
+            {
+                band.Dissolved = incomingDissolved;
+            }
+
             band.FetchedAt = now;
+
+            if (band.Founded is null && band.Dissolved is null)
+            {
+                QueueBandLifeSpanFetch(band.MbId);
+            }
+
+            if (string.IsNullOrEmpty(band.ImageUrl))
+            {
+                QueueBandImageFetch(band.MbId, band.Name);
+            }
 
             var membership = artist.Memberships.FirstOrDefault(m => m.BandMbId == band.MbId);
             if (membership is null)
@@ -97,6 +121,71 @@ public class ArtistCacheService : IArtistCacheService
     public void QueueImageFetch(string artistMbId, string artistName)
     {
         _ = FetchAndPersistImageAsync(artistMbId, artistName);
+    }
+
+    public void QueueBandLifeSpanFetch(string bandMbId)
+    {
+        _ = FetchAndPersistBandLifeSpanAsync(bandMbId);
+    }
+
+    public void QueueBandImageFetch(string bandMbId, string bandName)
+    {
+        _ = FetchAndPersistBandImageAsync(bandMbId, bandName);
+    }
+
+    private async Task FetchAndPersistBandImageAsync(string bandMbId, string bandName)
+    {
+        try
+        {
+            using var scope = _scopeFactory.CreateScope();
+            var imageClient = scope.ServiceProvider.GetRequiredService<IImageServiceClient>();
+            var context = scope.ServiceProvider.GetRequiredService<ArtistContext>();
+
+            var imageUrl = await imageClient.GetBandImageUrlAsync(bandMbId, bandName);
+            if (string.IsNullOrEmpty(imageUrl))
+            {
+                return;
+            }
+
+            var bandEntity = await context.Bands.FindAsync(bandMbId);
+            if (bandEntity is not null)
+            {
+                bandEntity.ImageUrl = imageUrl;
+                await context.SaveChangesAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Background image fetch failed for band {BandMbId}", bandMbId);
+        }
+    }
+
+    private async Task FetchAndPersistBandLifeSpanAsync(string bandMbId)
+    {
+        try
+        {
+            using var scope = _scopeFactory.CreateScope();
+            var musicBrainzClient = scope.ServiceProvider.GetRequiredService<IMusicBrainzClient>();
+            var context = scope.ServiceProvider.GetRequiredService<ArtistContext>();
+
+            var lifeSpan = await musicBrainzClient.GetLifeSpanAsync(bandMbId);
+            if (lifeSpan is null)
+            {
+                return;
+            }
+
+            var band = await context.Bands.FindAsync(bandMbId);
+            if (band is not null)
+            {
+                band.Founded = MusicBrainzClient.ParsePartialDate(lifeSpan.Begin);
+                band.Dissolved = MusicBrainzClient.ParsePartialDate(lifeSpan.End);
+                await context.SaveChangesAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Background life-span fetch failed for band {BandMbId}", bandMbId);
+        }
     }
 
     private async Task FetchAndPersistImageAsync(string artistMbId, string artistName)
@@ -136,6 +225,7 @@ public class ArtistCacheService : IArtistCacheService
                 m.Band.Name,
                 m.Band.Founded,
                 m.Band.Dissolved,
+                m.Band.ImageUrl,
                 m.JoinDate,
                 m.LeaveDate))
             .ToList();

@@ -61,6 +61,9 @@ namespace MusicNetworkExplorer.ArtistService.Migrations
                     b.Property<DateOnly?>("Founded")
                         .HasColumnType("date");
 
+                    b.Property<string>("ImageUrl")
+                        .HasColumnType("text");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text");

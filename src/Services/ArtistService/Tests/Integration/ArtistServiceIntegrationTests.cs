@@ -75,6 +75,10 @@ public class ArtistServiceIntegrationTests : IClassFixture<ArtistServiceIntegrat
             await context.SaveChangesAsync();
         }
 
+        _factory.MusicBrainzClientMock
+            .Setup(c => c.SearchArtistCandidatesAsync("searchable", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Array.Empty<MusicBrainzArtistCandidate>());
+
         var client = _factory.CreateClient();
         var response = await client.GetAsync("/api/artists/search?q=searchable");
 
@@ -87,15 +91,11 @@ public class ArtistServiceIntegrationTests : IClassFixture<ArtistServiceIntegrat
     }
 
     [Fact]
-    public async Task SearchArtists_FallsBackToMusicBrainzCrawl_WhenNoLocalMatches()
+    public async Task SearchArtists_MergesMusicBrainzCandidates_WhenNoLocalMatches()
     {
-        var crawlResult = new MusicBrainzCrawlResult(
-            new MusicBrainzArtistDetail { Id = "crawled-mbid", Name = "Freshly Crawled Artist" },
-            new List<MusicBrainzRelation>());
-
         _factory.MusicBrainzClientMock
-            .Setup(c => c.GetArtistAsync("zzz-nomatch-query", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(crawlResult);
+            .Setup(c => c.SearchArtistCandidatesAsync("zzz-nomatch-query", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<MusicBrainzArtistCandidate> { new("crawled-mbid", "Freshly Crawled Artist", null, 100) });
 
         var client = _factory.CreateClient();
         var response = await client.GetAsync("/api/artists/search?q=zzz-nomatch-query");
@@ -106,14 +106,15 @@ public class ArtistServiceIntegrationTests : IClassFixture<ArtistServiceIntegrat
         Assert.NotNull(dto);
         Assert.Equal(1, dto!.TotalCount);
         Assert.Equal("crawled-mbid", dto.Results[0].MbId);
+        Assert.Null(dto.Results[0].BandCount);
     }
 
     [Fact]
     public async Task SearchArtists_ReturnsEmptyResults_WhenNothingLocalOrOnMusicBrainz()
     {
         _factory.MusicBrainzClientMock
-            .Setup(c => c.GetArtistAsync("completely-unknown-query", It.IsAny<CancellationToken>()))
-            .ReturnsAsync((MusicBrainzCrawlResult?)null);
+            .Setup(c => c.SearchArtistCandidatesAsync("completely-unknown-query", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Array.Empty<MusicBrainzArtistCandidate>());
 
         var client = _factory.CreateClient();
         var response = await client.GetAsync("/api/artists/search?q=completely-unknown-query");

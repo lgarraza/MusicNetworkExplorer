@@ -29,6 +29,11 @@ public class ArtistsController : ControllerBase
             return BadRequest("Search query is required.");
         }
 
+        if (q.Trim().Length < 3)
+        {
+            return BadRequest("Query must be at least 3 characters.");
+        }
+
         try
         {
             var query = new SearchArtistsQuery(q, page, pageSize);

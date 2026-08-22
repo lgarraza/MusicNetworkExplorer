@@ -25,6 +25,7 @@ export class GraphVisualizationPresenterComponent {
   private readonly height = 480;
 
   private readonly svgRef = viewChild<ElementRef<SVGSVGElement>>('svgContainer');
+  private lastTopologyKey: string | null = null;
 
   constructor() {
     effect(() => {
@@ -34,8 +35,26 @@ export class GraphVisualizationPresenterComponent {
         return;
       }
 
+      const topologyKey = this.getTopologyKey(artist);
+      if (topologyKey === this.lastTopologyKey) {
+        return;
+      }
+      this.lastTopologyKey = topologyKey;
+
       this.render(svgElement, artist);
     });
+  }
+
+  private getTopologyKey(artist: ArtistDto | null): string {
+    if (!artist) {
+      return '';
+    }
+
+    const bandIds = artist.bands
+      .map((band) => band.mbId)
+      .sort()
+      .join(',');
+    return `${artist.mbId}:${bandIds}`;
   }
 
   private render(svgElement: SVGSVGElement, artist: ArtistDto | null): void {
